@@ -15,7 +15,7 @@ bytes travel host ⇄ participant over a WebRTC DataChannel.
 
 ## Runtime
 `server.ts` is a small custom Node server (Next.js + `ws`), because route handlers can't hold WebSockets.
-`npm run dev` / `npm start` both run it. State is in-process (`src/lib/server/db.ts`), snapshotted as JSON
+`pnpm dev` / `pnpm start` both run it. State is in-process (`src/lib/server/db.ts`), snapshotted as JSON
 metadata to `.data/db.json` in dev (`FLUSHII_MEMORY_ONLY=1` disables). No image is ever written there.
 
 ## Auth

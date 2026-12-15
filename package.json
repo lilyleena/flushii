@@ -8,7 +8,8 @@
     "start": "cross-env NODE_ENV=production tsx server.ts",
     "lint": "eslint",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preinstall": "npx --yes only-allow pnpm"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
@@ -42,5 +43,10 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=12.29.0"
   }
 }

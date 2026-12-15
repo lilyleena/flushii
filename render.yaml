@@ -4,8 +4,8 @@ services:
     name: flushii
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm start
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: pnpm start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION

@@ -8,10 +8,10 @@ stores them: no image hosting, no database blobs, nothing in localStorage/Indexe
 
 ## Run
 ```bash
-npm install
-npm run dev            # http://localhost:3000 (custom server: Next.js + WebSocket)
-npx playwright install chromium
-npm run test:e2e       # builds, starts on :3100, runs the E2E suite
+pnpm install
+pnpm dev            # http://localhost:3000 (custom server: Next.js + WebSocket)
+pnpm exec playwright install chromium
+pnpm test:e2e       # builds, starts on :3100, runs the E2E suite
 ```
 Outside Telegram a mock identity is used (`?mockUser=bob`, or the “mock” dropdown). For real Telegram: set
 `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TG_BOT_USERNAME`, serve over HTTPS and set the Mini App URL in BotFather.

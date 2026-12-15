@@ -1,0 +1,7 @@
+minimumReleaseAgeExclude:
+  - '@hookform/resolvers@7.0.20'
+  - framer-motion@15.0.3
+  - lucide-react@1.92.0
+  - motion-dom@15.0.3
+allowBuilds:
+  esbuild: true
