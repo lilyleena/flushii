@@ -1,0 +1,24 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: flushii
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: FLUSHII_MEMORY_ONLY   # metadata only; Render's disk is ephemeral anyway
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN    # paste in the Render dashboard (never commit it)
+        sync: false
+      - key: NEXT_PUBLIC_TG_BOT_USERNAME
+        sync: false
+      - key: NEXT_PUBLIC_TG_APP_NAME
+        sync: false
+      - key: NEXT_PUBLIC_ICE_SERVERS   # JSON; add a TURN server for production
+        value: '[{"urls":"stun:stun.l.google.com:19302"}]'
