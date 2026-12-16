@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AppShell } from "@/components/AppShell";
 import { TelegramProvider, useTelegram } from "@/features/telegram/TelegramProvider";
 import { useMeStore } from "@/services/me-store";
+import { SaveImageOverlay } from "@/features/export/SaveImageOverlay";
 
 function MeLoader() {
   const { mode } = useTelegram();
@@ -18,6 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TelegramProvider>
         <MeLoader />
         <AppShell>{children}</AppShell>
+        <SaveImageOverlay />
       </TelegramProvider>
     </MotionConfig>
   );

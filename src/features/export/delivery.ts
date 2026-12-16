@@ -1,4 +1,10 @@
 import { getWebApp } from "@/features/telegram/session";
+import { useSaveStore } from "./save-store";
+
+/** Telegram's iOS/Android webviews can't download blob: URLs. */
+function isTelegramMobile(): boolean {
+  return ["ios", "android", "android_x"].includes(getWebApp()?.platform ?? "");
+}
 
 export type DeliveryResult = "downloaded" | "shared" | "telegram-download" | "unsupported" | "cancelled";
 
@@ -10,8 +16,15 @@ export function canShareFiles(file: File): boolean {
   }
 }
 
-/** Triggers a browser download of a Blob. */
-export function downloadBlob(blob: Blob, filename: string) {
+/**
+ * Saves a Blob to the device. Returns "downloaded" when a browser download was started, or "preview" when
+ * the in-app save screen was opened instead (Telegram mobile), so callers don't claim it was saved.
+ */
+export function downloadBlob(blob: Blob, filename: string): "downloaded" | "preview" {
+  if (isTelegramMobile()) {
+    useSaveStore.getState().open(blob, filename);
+    return "preview";
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -21,6 +34,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  return "downloaded";
 }
 
 /** Tries Telegram's native file download (Bot API 8.0+) when a public https URL exists. */

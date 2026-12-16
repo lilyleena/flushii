@@ -33,14 +33,18 @@ export function GalleryPage() {
 
   function download(c: MemoryCreation) {
     haptic.impact("medium");
-    downloadBlob(c.blob, fileName(c));
-    toast.success("Downloading your strip");
+    const how = downloadBlob(c.blob, fileName(c));
+    if (how === "preview") setOpenId(null);
+    else toast.success("Downloading your strip");
   }
 
   async function share(c: MemoryCreation) {
     try {
       const res = await shareFile(c.blob, fileName(c), "Made with Flushii");
-      if (res === "unsupported") { downloadBlob(c.blob, fileName(c)); toast.info("Saved. Upload it to your favourite app from your device."); }
+      if (res === "unsupported") {
+        if (downloadBlob(c.blob, fileName(c)) === "preview") setOpenId(null);
+        else toast.info("Saved. Upload it to your favourite app from your device.");
+      }
     } catch { toast.error("Couldn't open the share menu. Try Download instead."); }
   }
 

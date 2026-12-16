@@ -45,7 +45,7 @@ export function ShareSheet({ open, onClose, render, filename }: Props) {
       const res = await shareFile(r.blob, filename(r), text);
       if (res === "shared") { toast.success("Shared!"); onClose(); }
       else if (res === "unsupported") {
-        downloadBlob(r.blob, filename(r));
+        if (downloadBlob(r.blob, filename(r)) === "preview") { onClose(); return; }
         toast.success("Image saved to your device");
         setSteps(platform);
       }

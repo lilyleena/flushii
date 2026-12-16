@@ -80,8 +80,7 @@ export function ExportStep({ onCreateAnother }: { onCreateAnother: () => void })
     if (!result) return;
     haptic.impact("medium");
     const name = fileNameFor(title, result.format, result.type);
-    downloadBlob(result.blob, name);
-    toast.success("Your photo strip is downloading");
+    if (downloadBlob(result.blob, name) === "downloaded") toast.success("Your photo strip is downloading");
   }
 
   async function onCopy() {
