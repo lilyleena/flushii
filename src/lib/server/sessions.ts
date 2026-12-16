@@ -126,6 +126,7 @@ export function viewSession(rec: SessionRecord, viewer: UserRecord | null): Sess
             }
           : null,
       mine: isMe,
+      rev: s.state === "completed" ? s.completedAt : null,
       reservedForSec:
         s.state === "reserved" && s.reservedAt ? Math.max(0, Math.round((RESERVATION_TTL_MS - (now - s.reservedAt)) / 1000)) : null,
     };

@@ -13,6 +13,10 @@ bytes travel host ⇄ participant over a WebRTC DataChannel.
                                                          └─ REST: "complete slot N" (after it truly received it)
 ```
 
+The same channel type works in the other direction for the host's own photos: a joined participant opens a
+connection, sends `{type:"get"}`, and the host's browser streams back the photos in the host's own slots
+(never other participants'). `SlotDTO.rev` changes when a slot gets a new photo, so participants know to refetch.
+
 ## Runtime
 `server.ts` is a small custom Node server (Next.js + `ws`), because route handlers can't hold WebSockets.
 `pnpm dev` / `pnpm start` both run it. State is in-process (`src/lib/server/db.ts`), snapshotted as JSON

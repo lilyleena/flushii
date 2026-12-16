@@ -50,6 +50,8 @@ export interface SlotDTO {
   state: SlotState;
   person: Pick<PersonDTO, "pid" | "name" | "photoUrl"> | null;
   mine: boolean;
+  /** changes whenever the slot gets a new photo (completed only) */
+  rev: string | null;
   /** seconds until a reservation lapses (reserved only) */
   reservedForSec: number | null;
 }

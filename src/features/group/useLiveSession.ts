@@ -54,6 +54,7 @@ export function useLiveSession(token: string, onChange?: (prev: SessionDTO, next
     const sock = new SessionSocket(token, {
       onState: (s) => { if (alive) apply(s); },
       onSignal: (m: SignalMessage) => listeners.current.forEach((fn) => fn(m.from, m.data)),
+      onSignalFailed: () => listeners.current.forEach((fn) => fn("server", { kind: "failed" })),
       onStatus: (st) => {
         if (!alive) return;
         if (st === "open") { setStatus("live"); stopPolling(); }

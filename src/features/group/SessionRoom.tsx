@@ -30,6 +30,7 @@ import { sniffImageBlob } from "./realtime/sniff";
 import { InviteSheet } from "./InviteSheet";
 import { PhotoPrep } from "./PhotoPrep";
 import { useLiveSession } from "./useLiveSession";
+import { useOwnerPhotos } from "./useOwnerPhotos";
 
 const statusCopy = (s: SessionDTO) =>
   s.status === "expired" ? "This booth has expired." : s.endReason === "owner-left" ? "The host left, so this booth is closed." : "The host closed this booth.";
@@ -56,6 +57,7 @@ export function SessionRoom({ token }: { token: string }) {
 
   const { session, error, status, refresh, apply, socket, addSignalListener } = useLiveSession(token, onChange);
   const held = useMemoryPhotos((m) => m.byToken[token]);
+  const ownerPhotos = useOwnerPhotos(session, status, socket, addSignalListener);
   const [lostNote, setLostNote] = useState<number | null>(null);
   const sessionRef = useRef<SessionDTO | null>(null);
   sessionRef.current = session;
@@ -89,7 +91,7 @@ export function SessionRoom({ token }: { token: string }) {
   }, [celebrate]);
 
   // photos live only in this tab's memory: the host holds everyone's, a guest holds their own
-  const assets = useMemo<Record<string, Asset>>(() => Object.fromEntries(Object.values(held ?? {}).map((h) => [h.asset.id, h.asset])), [held]);
+  const assets = useMemo<Record<string, Asset>>(() => Object.fromEntries([...Object.values(held ?? {}).map((h) => h.asset), ...Object.values(ownerPhotos)].map((a) => [a.id, a])), [held, ownerPhotos]);
 
   // HOST: announce this tab as the photo receiver, then reconcile what is really still in memory
   useEffect(() => {
@@ -124,6 +126,10 @@ export function SessionRoom({ token }: { token: string }) {
         if (previous) store.hold(token, slot, previous); else store.drop(token, slot);
         return { ok: false, reason: errorMessage(e, "The host couldn't accept the photo.") };
       }
+    }, () => {
+      const photos = useMemoryPhotos.getState().byToken[token] ?? {};
+      // only the host's own slots: friends' photos stay between them and the host
+      return (sessionRef.current?.slots ?? []).flatMap((x) => (x.state === "completed" && x.mine && photos[x.index] ? [{ slot: x.index, blob: photos[x.index].blob }] : []));
     });
     const off = addSignalListener((from, data) => void rx.handleSignal(from, data));
     return () => { off(); rx.close(); };
@@ -143,9 +149,9 @@ export function SessionRoom({ token }: { token: string }) {
     const t = getTemplate(session.themeId);
     const c = createComposition(`session:${session.token}`, session.layout, t ? buildTemplateStyle(t) : undefined, t ? (t.overlays as never[]) : []);
     c.style = { ...c.style, caption: session.title.slice(0, 40) };
-    session.slots.forEach((_, i) => { const h = held?.[i]; if (h) c.slots[i].assetId = h.asset.id; });
+    session.slots.forEach((_, i) => { const a = held?.[i]?.asset ?? ownerPhotos[i]; if (a) c.slots[i].assetId = a.id; });
     return c;
-  }, [session, held]);
+  }, [session, held, ownerPhotos]);
 
   const slotStates: SlotUiState[] = useMemo(
     () => session?.slots.map((s) => ({ state: s.state, label: s.state === "empty" ? "open" : s.state === "reserved" ? (s.mine ? "you…" : `${s.person?.name ?? "someone"}…`) : held?.[s.index] ? null : s.mine ? "you" : `${s.person?.name ?? "friend"} ✓` })) ?? [],
@@ -285,7 +291,7 @@ export function SessionRoom({ token }: { token: string }) {
       {isHost && live && (
         <div className="chunky-sm flex gap-2 rounded-2xl bg-baby-blue/60 p-3 text-sm text-plum" data-testid="host-memory-note" role="note">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          <span><b>Keep this tab open.</b> Friends&apos; photos travel straight to this device and are never stored on a server. If you close or refresh Flushii, unsaved photos may be lost.</span>
+          <span><b>Keep this tab open.</b> Friends&apos; photos travel straight to this device and are never stored on a server. Friends who join can see your own photo. If you close or refresh Flushii, unsaved photos may be lost.</span>
         </div>
       )}
       {isHost && lostNote !== null && (
@@ -320,6 +326,7 @@ export function SessionRoom({ token }: { token: string }) {
                     aria-label={aria}
                     data-testid={`room-slot-${i}`}
                     data-state={slot.state}
+                    data-photo={composition.slots[i].assetId ? "shown" : undefined}
                     disabled={busy}
                     onClick={() => tapSlot(slot)}
                     className="absolute rounded-sm outline-none focus-visible:ring-4 focus-visible:ring-lavender"

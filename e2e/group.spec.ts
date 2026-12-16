@@ -212,6 +212,91 @@ test.describe("group booth", () => {
     await a.close(); await bctx.close();
   });
 
+  test("a friend who joins sees the owner's photo, peer-to-peer, and sees it again after a reload", async ({ browser }) => {
+    const alice = newUser("Alice"), bob = newUser("Bob");
+    const a = await userContext(browser, alice);
+    const ap = await a.newPage();
+    const uploads = watchUploads(ap);
+    await createBooth(ap, "Show me");
+    const token = await boothToken(ap);
+    const b = await join(browser, bob, token);
+    const bobUploads = watchUploads(b.page);
+    await b.page.getByTestId("join-button").click();
+    await expect(b.page.getByTestId("room-slot-0")).toHaveAttribute("data-photo", "shown", { timeout: 15_000 });
+    await expect(b.page.getByTestId("room-slot-1")).not.toHaveAttribute("data-photo", "shown");
+
+    await b.page.reload();
+    await expect(b.page.getByTestId("room-slot-0")).toHaveAttribute("data-photo", "shown", { timeout: 15_000 });
+
+    // fetching the owner's photo must not get in the way of sending one
+    await takeSlot(b.page, 1);
+    await expect(ap.getByTestId("progress-text")).toContainText("2 out of 4", { timeout: 10_000 });
+    expect([...uploads, ...bobUploads]).toEqual([]);
+    await a.close(); await b.ctx.close();
+  });
+
+  test("sending fails fast when the server says the host has no open connection", async ({ browser }) => {
+    const alice = newUser("Alice"), bob = newUser("Bob");
+    const a = await userContext(browser, alice);
+    const ap = await a.newPage();
+    await createBooth(ap, "Nobody home");
+    const token = await boothToken(ap);
+
+    const bctx = await userContext(browser, bob);
+    const bp = await bctx.newPage();
+    await bp.routeWebSocket(/\/ws\?/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((m) => {
+        if (JSON.parse(String(m)).t === "signal") ws.send(JSON.stringify({ t: "signal-failed", to: "host" }));
+        else server.send(m);
+      });
+    });
+    await bp.goto(`/join/${token}`);
+    await bp.getByTestId("join-button").click();
+    await bp.getByTestId("room-slot-1").click();
+    await bp.getByTestId("room-upload").click();
+    await bp.getByTestId("session-file-input").setInputFiles(png(1));
+    await bp.getByTestId("prep-confirm").click();
+    await expect(bp.getByTestId("send-error")).toBeVisible({ timeout: 6_000 }); // well under the 15s connect timeout
+    await a.close(); await bctx.close();
+  });
+
+  test("a connection that drops in the middle of sending ends in an error, not an endless spinner", async ({ browser }) => {
+    const alice = newUser("Alice"), bob = newUser("Bob");
+    const a = await userContext(browser, alice);
+    const ap = await a.newPage();
+    await createBooth(ap, "Dropout");
+    const token = await boothToken(ap);
+
+    const bctx = await userContext(browser, bob);
+    await bctx.addInitScript(() => {
+      const w = window as unknown as { __stall?: boolean; __stalled?: boolean };
+      const real = Object.getOwnPropertyDescriptor(RTCDataChannel.prototype, "bufferedAmount")!.get!;
+      Object.defineProperty(RTCDataChannel.prototype, "bufferedAmount", {
+        configurable: true,
+        get() {
+          if (!w.__stall) return real.call(this);
+          w.__stalled = true;
+          return 8 * 1024 * 1024; // send buffer full and never draining
+        },
+      });
+    });
+    const bp = await bctx.newPage();
+    await bp.goto(`/join/${token}`);
+    await bp.getByTestId("join-button").click();
+    await bp.getByTestId("room-slot-1").click();
+    await bp.getByTestId("room-upload").click();
+    await bp.getByTestId("session-file-input").setInputFiles(png(1));
+    await expect(bp.getByTestId("prep-confirm")).toBeEnabled();
+    await bp.evaluate(() => { (window as unknown as { __stall: boolean }).__stall = true; });
+    await bp.getByTestId("prep-confirm").click();
+    await bp.waitForFunction(() => (window as unknown as { __stalled?: boolean }).__stalled);
+
+    await a.close(); // host's device disappears mid-transfer
+    await expect(bp.getByTestId("send-error")).toBeVisible({ timeout: 40_000 });
+    await a.close(); await bctx.close();
+  });
+
   test("reloading the owner's tab loses the in-memory photos honestly, and reopens those spots", async ({ browser }) => {
     const alice = newUser("Alice"), bob = newUser("Bob");
     const a = await userContext(browser, alice);
